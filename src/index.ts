@@ -12,7 +12,7 @@ export { DiscordBot, DiscordError, DiscordGateway, Status, UpdateQueue, type Dis
 export type * as Discord from './types.js'
 
 export const name = 'discord'
-export const inject = ['bots', 'http', 'webuiServer']
+export const inject = ['bots', 'std:http', 'webuiServer']
 
 declare module '@luckylillia-dev/plugin-sdk' {
   interface PlatformInternals {
@@ -40,7 +40,7 @@ export async function apply(ctx: Context, config: Config) {
   }
 
   // Automatically uses the builtin「代理」plugin when enabled
-  const http = ctx.http.extend({ timeout: HTTP_TIMEOUT })
+  const http = ctx.std.http.extend({ timeout: HTTP_TIMEOUT })
   const api = new DiscordApi(http, { token, endpoint: config.endpoint.trim() || DEFAULT_ENDPOINT })
   const bot = new DiscordBot(ctx, api, http, token, { slash: config.slash })
 

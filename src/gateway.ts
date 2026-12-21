@@ -234,7 +234,9 @@ export class DiscordGateway {
 
     let proxyUrl = ''
     try {
-      proxyUrl = this.ctx.http.proxy(wsUrl)
+      const proxyRes = { url: '' }
+      this.ctx.emit('http/proxy' as never, new URL(wsUrl.replace(/^ws(s?):/i, 'http$1:')), proxyRes)
+      proxyUrl = proxyRes.url
     } catch (e) {
       this.logger.warn('解析代理配置失败: %s', (e as Error).message)
     }

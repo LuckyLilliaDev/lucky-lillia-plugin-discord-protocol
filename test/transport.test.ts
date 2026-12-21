@@ -23,7 +23,7 @@ describe('DiscordApi REST client', () => {
 
   it('sends Bot auth & User-Agent headers, query params, and handles 204', async () => {
     discord.routes.set('DELETE /channels/100/messages/200', () => ({ status: 204 }))
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
 
     const me = await api.get('/users/@me', { query: { with_counts: true, unused: undefined } })
     expect(me.id).toBe(BOT_ID)
@@ -44,7 +44,7 @@ describe('DiscordApi REST client', () => {
       return { status: 200, body: { id: BOT_ID, username: 'Recovered' } }
     })
 
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     const me = await api.get('/users/@me')
     expect(me.username).toBe('Recovered')
     expect(calls).toBe(3)
@@ -55,7 +55,7 @@ describe('DiscordApi REST client', () => {
       status: 403,
       body: { code: 50001, message: `Missing Access for ${TOKEN}` },
     }))
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     await expect(api.get('/users/@me')).rejects.toSatisfy((err: unknown) => {
       return err instanceof DiscordError
         && err.status === 403
@@ -230,7 +230,7 @@ describe('DiscordGateway v10 lifecycle & UpdateQueue', () => {
   it('performs HELLO -> IDENTIFY -> READY, heartbeats, and RESUMEs via resume_gateway_url on op 7 RECONNECT', async () => {
     const statuses: number[] = []
     const dispatches: GatewayPayload[] = []
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     const intents = GatewayIntent.GUILDS | GatewayIntent.GUILD_MESSAGES | GatewayIntent.MESSAGE_CONTENT
     const gateway = new DiscordGateway(app.ctx, api, TOKEN, intents, {
       ready: () => {},
@@ -290,7 +290,7 @@ describe('DiscordGateway v10 lifecycle & UpdateQueue', () => {
   })
 
   it('detects zombie heartbeat timeout (missing ACK) and reconnects', async () => {
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     const gateway = new DiscordGateway(app.ctx, api, TOKEN, GatewayIntent.GUILDS, {
       ready: () => {},
       dispatch: () => {},
@@ -315,7 +315,7 @@ describe('DiscordGateway v10 lifecycle & UpdateQueue', () => {
   })
 
   it('re-identifies fresh after non-resumable INVALID_SESSION (op 9, d: false)', async () => {
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     const gateway = new DiscordGateway(app.ctx, api, TOKEN, GatewayIntent.GUILDS, {
       ready: () => {},
       dispatch: () => {},
@@ -353,7 +353,7 @@ describe('DiscordGateway v10 lifecycle & UpdateQueue', () => {
   it('halts with readable Chinese error on fatal close code 4014 (MESSAGE CONTENT INTENT) and 4004', async () => {
     const fatals: { code: number; message: string }[] = []
     const statuses: number[] = []
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     const gateway = new DiscordGateway(app.ctx, api, TOKEN, GatewayIntent.GUILDS | GatewayIntent.MESSAGE_CONTENT, {
       ready: () => {},
       dispatch: () => {},
@@ -404,7 +404,7 @@ describe('DiscordGateway v10 lifecycle & UpdateQueue', () => {
     const proxy = await startFakeHttpProxy()
     try {
       app.ctx.on('http/proxy', (_url, res) => { res.url = proxy.url })
-      const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+      const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
       const gateway = new DiscordGateway(app.ctx, api, TOKEN, GatewayIntent.GUILDS, {
         ready: () => {},
         dispatch: () => {},

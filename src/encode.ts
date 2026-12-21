@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { h } from '@luckylillia-dev/plugin-sdk'
 import type { Http, NeutralResource } from '@luckylillia-dev/plugin-sdk'
-import type { DiscordApi } from './api.js'
+import { fetchHttpFile, type DiscordApi } from './api.js'
 import type { CommandButtons } from './buttons.js'
 import { decodeMessage, type DecodeContext } from './decode.js'
 import { parseChannel } from './ids.js'
@@ -398,7 +398,7 @@ export class MessageEncoder {
       }
     }
     if (/^(https?|data):/i.test(src)) {
-      const downloaded = await this.host.http.file(src)
+      const downloaded = await fetchHttpFile(this.host.http, src)
       const name = explicitName || downloaded.filename || fileNameFromUrl(src) || defaultFileName(element.type, downloaded.type)
       return {
         blob: new Blob([downloaded.data], downloaded.type ? { type: downloaded.type } : undefined),

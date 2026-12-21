@@ -1,4 +1,31 @@
-import type { Http, HttpFile } from '@luckylillia-dev/plugin-sdk'
+import type { Http } from '@luckylillia-dev/plugin-sdk'
+
+export interface HttpFile {
+  data: ArrayBuffer
+  type: string
+  filename: string
+}
+
+export async function fetchHttpFile(http: Http, url: string, signal?: AbortSignal): Promise<HttpFile> {
+  const response = await http(url, { method: 'GET', signal })
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim())
+  const type = response.headers.get('content-type')?.split(';')[0]?.trim() || 'application/octet-stream'
+  let filename = ''
+  const cd = response.headers.get('content-disposition')
+  if (cd) {
+    const utf8 = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(cd)
+    const plain = /filename\s*=\s*"?([^";\r\n]+)"?/i.exec(cd)
+    filename = utf8 ? decodeURIComponent(utf8[1]) : (plain?.[1]?.trim() ?? '')
+  }
+  if (!filename && !url.startsWith('data:')) {
+    try {
+      const seg = new URL(url).pathname.split('/').pop() ?? ''
+      filename = decodeURIComponent(seg)
+    } catch {}
+  }
+  const data = await response.arrayBuffer()
+  return { data, type, filename }
+}
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -132,17 +159,25 @@ export class DiscordApi {
     if (options.auth !== false) {
       headers.authorization = `Bot ${this.options.token}`
     }
-    const init: RequestInit = { method, headers, signal: options.signal }
+    let payload: unknown
     if (body instanceof FormData) {
-      init.body = body
+      const encoded = new Response(body)
+      const ct = encoded.headers.get('content-type')
+      if (ct) headers['content-type'] = ct
+      payload = await encoded.arrayBuffer()
     } else if (body !== undefined) {
       headers['content-type'] = 'application/json'
-      init.body = JSON.stringify(body)
+      payload = JSON.stringify(body)
     }
 
     let response: Response
     try {
-      response = await this.http.fetch(this.buildUrl(path, options.query), init)
+      response = await this.http(this.buildUrl(path, options.query), {
+        method,
+        headers,
+        ...(payload !== undefined ? { data: payload } : {}),
+        signal: options.signal,
+      })
     } catch (e) {
       throw this.redact(e)
     }
@@ -180,7 +215,7 @@ export class DiscordApi {
   /** Downloads a Discord CDN / attachment URL via `ctx.http` so global proxy settings apply. */
   async download(url: string, signal?: AbortSignal): Promise<HttpFile> {
     try {
-      return await this.http.file(url, { signal })
+      return await fetchHttpFile(this.http, url, signal)
     } catch (e) {
       throw this.redact(e)
     }

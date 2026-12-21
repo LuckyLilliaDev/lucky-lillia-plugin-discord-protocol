@@ -97,10 +97,10 @@ describe('Discord Satori encode & MediaStore', () => {
     await discord.start()
     app = await createTestApp()
     warnings = []
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     host = {
       api,
-      http: app.ctx.http,
+      http: app.ctx.std.http,
       buttons: new CommandButtons(),
       decodeContext: { selfId: BOT_ID },
       warn: m => warnings.push(m),
@@ -254,7 +254,7 @@ describe('Discord Satori encode & MediaStore', () => {
       headers: { 'content-type': 'image/png' },
       body: Buffer.from('fake-png-content'),
     }))
-    const api = new DiscordApi(app.ctx.http, { token: TOKEN, endpoint: discord.endpoint })
+    const api = new DiscordApi(app.ctx.std.http, { token: TOKEN, endpoint: discord.endpoint })
     const store = new MediaStore(api, () => app.ctx.storage.dir('bot', `discord:${BOT_ID}`), 1, m => warnings.push(m))
 
     const fileUrl = await store.url({
